@@ -19,7 +19,7 @@ pipeline_tag: text-generation
 
 # Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE3 (Basalt pack)
 
-![Muse-Glimmer-1.5-30B QAD8-BF16STE3 on RTX PRO 6000 Blackwell](https://github.com/gsgun/LLMRecipes/raw/main/muse-glimmer-1.5-qad8-bf16ste3-rtx-pro-6000/banner.webp)
+![Muse-Glimmer-1.5-30B QAD8-BF16STE3 on RTX PRO 6000 Blackwell](https://raw.githubusercontent.com/gsgun/muse-glimmer-1.5-qad8-bf16ste3-rtx-pro-6000/main/banner.webp)
 
 Blackfrost-Research `Muse-Glimmer-1.5-30B-DERISKED` re-encoded into the
 **QAD8-BF16STE3** Basalt pack layout: quantization-aware-distilled NVFP4
@@ -69,13 +69,13 @@ drafting (`--spec 16`) and vision.
   deltas under ~15% are noise on this engine.
 
 Raw bench JSONs, quality gate, and amax profile:
-https://github.com/gsgun/LLMRecipes/tree/main/muse-glimmer-1.5-qad8-bf16ste3-rtx-pro-6000
+https://github.com/gsgun/muse-glimmer-1.5-qad8-bf16ste3-rtx-pro-6000
 
 ## Deploy
 
 ```bash
-git clone https://github.com/gsgun/LLMRecipes.git
-cd LLMRecipes/muse-glimmer-1.5-qad8-bf16ste3-rtx-pro-6000
+git clone https://github.com/gsgun/muse-glimmer-1.5-qad8-bf16ste3-rtx-pro-6000.git
+cd muse-glimmer-1.5-qad8-bf16ste3-rtx-pro-6000
 ./start.sh    # needs the basalt fork binary; mirrors the prod systemd unit
 ```
 
@@ -98,6 +98,6 @@ free VRAM after a 17 GiB weights floor (16.3 GiB actual placement + margin) and
 `CONTEXT` / `PARALLEL`) is the other half of small-GPU tuning.
 
 Full machine contract, fork build, and bench protocol:
-[`AGENT-BUILD-NOTES.md`](https://github.com/gsgun/LLMRecipes/blob/main/muse-glimmer-1.5-qad8-bf16ste3-rtx-pro-6000/AGENT-BUILD-NOTES.md).
+[`AGENT-BUILD-NOTES.md`](https://github.com/gsgun/muse-glimmer-1.5-qad8-bf16ste3-rtx-pro-6000/blob/main/AGENT-BUILD-NOTES.md).
 
 by GSGun — QAD8-BF16STE3 re-encode of Blackfrost-Research/Muse-Glimmer-1.5-30B-DERISKED (Apache-2.0) · Basalt fork
