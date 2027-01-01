@@ -125,6 +125,34 @@ tuning — the pool alone doesn't cap how much a single request can hold.
 - `MEASURED/` — raw bench JSONs (legs, quality gate, amax profile)
 - `LICENSE` / `NOTICE.md` — Apache-2.0; Blackfrost-Research + Basalt attributions
 
+
+## STE4 v2 (2027-01-01)
+
+**Pack details:** static input_scale activation scales, 104 tensors built on orion.
+
+**S4/S5 table:**
+| Arm | KLD | Top-1 | C1 | C12 med / agg | 4k prefill | DFlash tau | acc |
+|---|---|---|---|---|---|---|---|
+| S4 (n=4136) | 0.01740 | 0.9258 | — | 66.6 / 592.4 | — | — | — |
+| S5 (:8891 solo-GPU) | — | — | 212.2 tok/s | 66.6 / 592.4 | 16 @ 201 t/s | 0.517 | 0.130 |
+
+**HF parent-repo link (v2 pack):** https://huggingface.co/gsgun/Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE3-Basalt/blob/main/Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE4.basalt
+
+**Engine build note (bin md5 bdf4df3ad8b3dc769bdc09972f571a75):**
+- basalt v0.12.0 rebase HEAD 48948540
+- commits 48948540 + pack/model guards
+- pack.cpp input_scale whitelist patch
+- static input_scale support
+
+**Promotion/rollback state:**
+- :8888 → v2 (production)
+- :8894 restored (MedGemma)
+- sentinel resumed
+
+**Quality gate reference:** S4 KLD 0.01740 (identical to v1; static scales only change prefill rounding). S5 solo-GPU :8891 C1 212.2 / C12 median 66.6 / aggregate 592.4 / 4k prefill 16 @ 201 t/s / dFlash tau 0.517 / acc 0.130.
+
+**Sentinel state:** resumed on :8894; :8888 production serves v2.
+
 by GSGun — QAD8-BF16STE3 re-encode of Blackfrost-Research/Muse-Glimmer-1.5-30B-DERISKED (Apache-2.0) · Basalt fork
 
 
