@@ -4,6 +4,12 @@
 
 **Model card / HF repo:** https://huggingface.co/gsgun/Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE3-Basalt
 
+**HF pack files (both variants live in the parent repo):**
+
+- STE3 (original): [`Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE3.basalt`](https://huggingface.co/gsgun/Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE3-Basalt/blob/main/Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE3.basalt) — S4 KLD 0.01916 / top-1 0.9265, C1 197.5 tok/s, 4k prefill 14,468 tok/s
+- STE4 (requant, promoted 2027-01-01): [`Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE4.basalt`](https://huggingface.co/gsgun/Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE3-Basalt/blob/main/Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE4.basalt) — S4 KLD 0.01740 / top-1 0.9258, C1 210.8 tok/s, C12 med 63.9 tok/s, 4k prefill 16,032 tok/s, DFlash tau 0.525
+- **v2 pack (static input_scale activation scales) — PENDING**; still building on orion, will be promoted into this same parent repo.
+
 Blackfrost-Research `Muse-Glimmer-1.5-30B-DERISKED` re-encoded into the
 **QAD8-BF16STE3** Basalt pack layout — quantization-aware-distilled NVFP4
 weight caches over retained BF16 masters, straight-through-estimator (STE)
@@ -149,7 +155,14 @@ by GSGun — QAD8-BF16STE3 re-encode of Blackfrost-Research/Muse-Glimmer-1.5-30B
 
 **Promotion:** 2027-01-01 02:3x PST — STE4 pack promoted to production on orion `:8888` (unit `basalt-muse-glimmer` serves `/home/gsgun/models/basalt/Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE4.basalt`); verified `:8888` loaded + smoke PASS + LiteLLM E2E PASS. Rollback pack: `~/models/basalt/Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE3.basalt` (retained, do not touch).
 
-**HF pack:** https://huggingface.co/gsgun/Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE4-Basalt
+**HF pack (STE4 file):** https://huggingface.co/gsgun/Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE3-Basalt/blob/main/Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE4.basalt
+
+> Requant policy: all Muse-Glimmer QAD8 requants (STE3, STE4, future
+> revisions) are consolidated in the parent HF repo
+> [`gsgun/Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE3-Basalt`](https://huggingface.co/gsgun/Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE3-Basalt)
+> — one repo, one pack file per variant. A **v2 pack with static input_scale
+> activation scales is still building** and will be promoted into that same
+> parent repo when it passes its gate; do not create a new per-variant repo.
 
 STE4 = 300-step cosine-LR STE LoRA-QAT on Glimmer-1.5-30B-DERISKED. Engine: fork HEAD `48948540` (static input_scale support), prod build md5 `6c8f386a6bb823bf76134bdd743a4b55` (`bin/basalt`, serving). Pack is FP4 hot-grid + MXFP8 master; keep `--kv int8` (measured kv-fp16 only 0.00141 KLD better).
 
