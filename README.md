@@ -144,3 +144,35 @@ by GSGun — QAD8-BF16STE3 re-encode of Blackfrost-Research/Muse-Glimmer-1.5-30B
 **Deploy:** `git clone` the LLMRecipes repo; see `AGENT-BUILD-NOTES.md` for the v0.12.0 fork build.
 
 **Pending:** 300-step STE LoRA-QAT (`ste4`) training on orion in progress (~00:15 PST); will produce a future pack revision.
+
+## STE4 (2027-01-01)
+
+**Promotion:** 2027-01-01 02:3x PST — STE4 pack promoted to production on orion `:8888` (unit `basalt-muse-glimmer` serves `/home/gsgun/models/basalt/Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE4.basalt`); verified `:8888` loaded + smoke PASS + LiteLLM E2E PASS. Rollback pack: `~/models/basalt/Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE3.basalt` (retained, do not touch).
+
+**HF pack:** https://huggingface.co/gsgun/Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE4-Basalt
+
+STE4 = 300-step cosine-LR STE LoRA-QAT on Glimmer-1.5-30B-DERISKED. Engine: fork HEAD `48948540` (static input_scale support), prod build md5 `6c8f386a6bb823bf76134bdd743a4b55` (`bin/basalt`, serving). Pack is FP4 hot-grid + MXFP8 master; keep `--kv int8` (measured kv-fp16 only 0.00141 KLD better).
+
+### Quality gate (S4, n=4136, vs STE fp16 reference)
+
+| Arm | KLD | Top-1 match |
+|---|---|---|
+| STE reference (ste_ref) | 0.01755 | — |
+| STE3 pack | 0.01916 | 0.9265 |
+| **STE4 pack (this)** | **0.01740** | **0.9258** |
+
+STE4 training final EVAL (nvfp4): KLD 0.01151 / top-1 0.9234.
+
+### Measured performance (S5, solo-GPU :8891, greedy, `legbench.py`)
+
+GPU: 1× RTX PRO 6000 Blackwell Workstation 96 GiB, `sm_120`.
+
+| Metric | Value |
+|---|---|
+| C1 (single stream) | 210.8 tok/s |
+| C12 median | 63.9 tok/s |
+| 4k prefill (3929-token prompt) | 16,032 tok/s |
+| DFlash tau | 0.525 |
+| DFlash acceptance | 0.138 |
+
+Raw S4/S5 artifacts: orion `~/models/basalt/qad8/` (S4 n=4136 gate, S5 legbench solo :8891).
