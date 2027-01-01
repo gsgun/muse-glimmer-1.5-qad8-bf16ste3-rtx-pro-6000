@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Muse-Glimmer-1.5-30B DERISKED QAD8-BF16STE3 — Basalt fork on RTX PRO 6000 (orion, WSL2)
+# Muse-Glimmer-1.5-30B DERISKED QAD8-BF16STE4-v2 (input_scale) — Basalt v0.12.0 fork on RTX PRO 6000 (orion, WSL2)
 # Mirrors the production systemd user unit `basalt-muse-glimmer` (:8888).
 # Env defaults; override via environment or .env.
 set -euo pipefail
@@ -21,10 +21,12 @@ HOST="${HOST:-0.0.0.0}"
 
 # The QAD8 hot-grid FP4 caches need the FORK binary, not a stock release
 # (the release engine lacks the qad8 pack path and fails at load).
-FORK="${FORK_DIR:-$HOME/basalt-src-qad8}"
+# Production build: basalt v0.12.0 rebase HEAD 48948540 + input_scale
+# pack/model patches, bin md5 bdf4df3ad8b3dc769bdc09972f571a75.
+FORK="${FORK_DIR:-$HOME/basalt-src-qad8-v012}"
 ENGINE="${ENGINE:-$FORK/bin/basalt}"
 RUNTIME_VENV="${RUNTIME_VENV:-$HOME/basalt-v0.11.0/basalt-v0.11.0-linux-x64/.venv}"  # --python goes LAST
-MODEL="${MODEL:-$HOME/models/basalt/Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE3.basalt}"
+MODEL="${MODEL:-$HOME/models/basalt/Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE4.basalt}"
 
 # Batch-aware spec taper is compiled in and on by default (P0, e8ad414):
 #   1-2 slots full 16-window, 3-7 capped at 6 drafts, >=8 one row a slot.

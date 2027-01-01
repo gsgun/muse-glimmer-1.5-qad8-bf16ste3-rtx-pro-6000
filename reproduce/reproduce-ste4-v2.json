@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "variant": "STE4-v2 (static input_scale)",
+  "pack": "Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE4.basalt",
+  "pack_sha256": "PENDING",
+  "pack_size": "45 GiB (as observed on orion)",
+  "source_checkpoint": "Blackfrost-Research/Muse-Glimmer-1.5-30B-DERISKED",
+  "pipeline": "bf16 -> merged-bf16-ste4 (300-step cosine-LR STE LoRA-QAT) -> QAD8 pack (FP4 hot-grid masters + per-matrix FP4 decode caches) + static input_scale activation scales (104 tensors: <blk>.ffn_{gate,down}.input_scale)",
+  "train_final_eval_nvfp4": {"kld": 0.01151, "top1": 0.9234},
+  "train_mxfp8": {"kld": 0.00587, "top1": 0.9384},
+  "s4_gate": {"ste_ref_kld": 0.01755, "packed_kld": 0.01740, "top1": 0.9258, "n": 4136},
+  "s5_solo_gpu": {"c1_tps": 212.2, "c12_median_tps": 66.6, "c12_agg_tps": 592.4, "prefill_4k_tps": 16201, "dflash_tau": 0.517},
+  "engine": {
+    "base": "basalt v0.12.0 rebase",
+    "head": "48948540",
+    "patches": ["pack.cpp input_scale whitelist", "model static input_scale support"],
+    "bin_md5": "bdf4df3ad8b3dc769bdc09972f571a75"
+  },
+  "serve_flags": "--gpu 0 --kv int8 --max-context 393216 --max-running 12 --kv-pool 2621440 --vram-reserve-mib 1536 --spec 16 --vision dynamic",
+  "hf_repo": "gsgun/Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE3-Basalt",
+  "github_recipe": "gsgun/muse-glimmer-1.5-qad8-bf16ste3-rtx-pro-6000",
+  "hash_provenance": "PENDING - sha256sum computed on orion; fill on completion.",
+  "artifact_note": "S4/S5 raw artifacts were session-generated on orion and not archived; the tables in README/hf_card are the record."
+}

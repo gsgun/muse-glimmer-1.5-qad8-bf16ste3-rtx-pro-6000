@@ -9,6 +9,8 @@ tags:
 - nvfp4
 - qad8
 - bf16ste3
+- bf16ste4
+- input-scale
 - rtx-pro-6000
 - sm_120
 - vision
@@ -17,88 +19,69 @@ language: en
 pipeline_tag: text-generation
 ---
 
-# Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE3 (Basalt pack)
+# Muse-Glimmer-1.5-30B-DERISKED — QAD8 Basalt packs
 
-![Muse-Glimmer-1.5-30B QAD8-BF16STE3 on RTX PRO 6000 Blackwell](https://raw.githubusercontent.com/gsgun/muse-glimmer-1.5-qad8-bf16ste3-rtx-pro-6000/main/banner.webp)
+Requant packs of `Muse-Glimmer-1.5-30B-DERISKED` for the Basalt engine. All
+variants live in this single repo; requants consolidate here, one pack file
+per variant.
 
-Blackfrost-Research `Muse-Glimmer-1.5-30B-DERISKED` re-encoded into the
-**QAD8-BF16STE3** Basalt pack layout: quantization-aware-distilled NVFP4
-weight caches over retained BF16 masters, straight-through-estimator (STE)
-rounding, FP8 KV — served by the **Basalt fork** on a single **NVIDIA RTX PRO
-6000 Blackwell 96 GB (`sm_120`)**, Windows 11 / WSL2, with DFlash speculative
-drafting (`--spec 16`) and vision.
+![Muse-Glimmer-1.5-30B QAD8 on RTX PRO 6000 Blackwell](https://raw.githubusercontent.com/gsgun/muse-glimmer-1.5-qad8-bf16ste3-rtx-pro-6000/main/banner.webp)
 
-> The pack converter's E2M1 rounding is bit-exact STE (strict-`>` ties +
-> divide-by-2 exponent scaling). The previous ties-even + reciprocal kernel
-> measured **6.5× the KLD**. This release is the third-generation STE
-> re-encode; BF16 masters are retained in the pack.
+| pack | S4 gate (n=4136) | top-1 | C1 | C12 med | 4k prefill | dFlash tau |
+|---|---|---|---|---|---|---|
+| [`Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE3.basalt`](Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE3.basalt) | KLD 0.01916 | 0.9265 | 197.5 tok/s | 53.0 tok/s | 14 468 tok/s | – |
+| [`Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE4.basalt`](Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE4.basalt) | KLD 0.01740 | 0.9258 | 210.8 tok/s | 63.9 tok/s | 16 032 tok/s | 0.525 |
+| **`Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE4.basalt` (v2, static input_scale) — production** | **KLD 0.01740** | **0.9258** | **212.2 tok/s** | **66.6 tok/s / agg 592.4** | **16 201 tok/s** | **0.517** |
 
-## Pack
+## STE4-v2 (production, 2027-01-01)
+
+300-step cosine-LR STE LoRA-QAT on the BF16 checkpoint, merged and packed
+through the QAD8 pipeline
+(`bf16 -> merged-bf16-ste4 -> FP4 hot-grid masters + per-matrix FP4 decode
+caches`). The v2 pack adds the release's static activation scales
+(`<blk>.ffn_{gate,down}.input_scale`, 104 tensors): the prompt path rounds
+the MLP input once with the static scale instead of per-token amax.
+
+- train (300 steps): nvfp4 KLD 0.01151 / top-1 0.9234; mxfp8 0.00587 / 0.9384
+- S4 gate: ste_ref 0.01755 / packed 0.01740 (packed below its own STE
+  reference — cache rounding fully compensated). S4 KLD is identical to the
+  non-v2 STE4 pack: static scales only change prefill rounding; the S5 gain
+  is prefill throughput.
+- S5 solo-GPU (`:8891`, RTX PRO 6000): C1 212.2, C12 median 66.6, 4k prefill
+  16 201 tok/s, dFlash tau 0.517
+- engine: basalt v0.12.0 rebase, HEAD `48948540` + input_scale pack/model
+  patches; production bin md5 `bdf4df3ad8b3dc769bdc09972f571a75`
+
+## Serving (RTX PRO 6000 96 GB)
+
+```bash
+basalt serve Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE4.basalt \
+  --gpu 0 --kv int8 --max-context 393216 --max-running 12 \
+  --kv-pool 2621440 --vram-reserve-mib 1536 \
+  --spec 16 --vision dynamic --host 0.0.0.0 --port 8888
+```
+
+Keep `--kv int8`: measured KV-fp16 gains only 0.00141 KLD.
+
+## Pack geometry
 
 | | |
 |---|---|
-| File | `Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE3.basalt` — 48,032,423,764 bytes (dual-section: MXFP8 master + NVFP4 FP4 cache + drafter/vision) |
+| Layout | dual-section: MXFP8 (BF16-equivalent) masters + FP4 (E2M1 + block scales) hot-grid decode caches + drafter/vision/tokenizer |
 | Layers / dims | 52 L, E 6656, 32 Q + 2 KV heads (hd 128), ff 19968 |
-| Draft spec | DFlash 5×16 head, `--spec 16` window, batch-tapered in-engine (P0) |
-| Context | 1,048,576-token pack / 393,216 served |
-| KV | FP8 (`--kv int8`), pool 2,621,440 tokens elastic |
-| GPU placement | 16.3 GiB weights placed on GPU; KV pool 18.21 GiB held from start, elastic to 33.26 GiB (4,718,592 positions @6.9 KiB) |
-| Engine | Basalt fork of **v0.12.0** (`basalt-src-qad8-v012`, HEAD `ec4de553`, md5 `0131d032…`) — qad8 hot-grid FP4 path, P0 spec-taper, P1 fused SwiGLU+NVFP4 quantize. Stock v0.11.0/v0.12.0 release binaries cannot load this pack. |
+| Converter rounding | E2M1 bit-exact STE (strict-`>` ties + divide-by-2 exponent scaling); the previous ties-even+reciprocal kernel measured 6.5× the KLD |
+| Placement | 16.3 GiB weights on GPU (hot-grid-only; −25.5 GiB vs full 41.8 GiB masters), KV pool 18.21 GiB elastic to 33.26 GiB |
+| Engine | Basalt fork — stock v0.11.0 / v0.12.0 release binaries cannot load the qad8 hot-grid pack path; use the fork build ([recipe repo](https://github.com/gsgun/muse-glimmer-1.5-qad8-bf16ste3-rtx-pro-6000)) |
 
-## Quality gate (n=4136-prompt harness, vs STE fp16 reference)
+## Reproduce
 
-| Arm | KLD | Top-1 match |
-|---|---|---|
-| STE reference (pre-pack) | 0.01897 | 0.935 |
-| **This pack** | **0.01916** | **0.9265** |
+Per-variant manifests with pack SHA-256s:
+[`reproduce/`](./tree/main/reproduce) in this repo, mirrored in the
+[recipe repo `reproduce/`](https://github.com/gsgun/muse-glimmer-1.5-qad8-bf16ste3-rtx-pro-6000/tree/main/reproduce).
 
-## Measured performance (RTX PRO 6000 Blackwell, solo-GPU legs, greedy, `legbench.py`)
+## Recipe / build notes
 
-| Engine arm (fork commit) | 4k prefill tok/s | C1 tok/s | C12 med / agg tok/s | Draft acc |
-|---|---|---|---|---|
-| Baseline `e3f5ce4` | 14 468 | 197.5 | 49.7 / 501.4 | 0.147 |
-| + P0 spec-taper OFF `e8ad414` | 14 689 | 197.1 | 55.5 / 545.8 | 0.158 |
-| + P0 spec-taper ON `e8ad414` | 14 778 | **210.9** | 56.6 / 580.3 | 0.135 |
-| + P1 fused SwiGLU+FP4 `ae680fc` | 15 391 / 15 011 (2 legs) | 205.8 / 192.9 | 40.7 / 427.8, 64.0 / 645.9 | 0.127 / 0.131 |
-| **v0.12.0 rebase `ec4de553`** (fixed, promoted) | **16 017.8** | **211.4** | **63.3 / 580.1** | **0.131** |
-
-- **P0 batch-aware spec taper** (on by default): 1–2 slots keep the full 16
-  draft window, 3–7 cap at 6, ≥8 run one row a slot. C1 +6.8% vs baseline.
-- **P1 fused SwiGLU+NVFP4 quantize** (prompt MLP): bitwise-identical to the
-  two-kernel path (parity binary in the fork). Prefill **+6.4% vs baseline**.
-- C1/C12 on P1 legs sit inside the run-to-run noise band of P0; C12 per-slot
-  deltas under ~15% are noise on this engine.
-
-Raw bench JSONs, quality gate, and amax profile:
+Full machine contract, fork build, bench protocol, and gates:
 https://github.com/gsgun/muse-glimmer-1.5-qad8-bf16ste3-rtx-pro-6000
 
-## Deploy
-
-```bash
-git clone https://github.com/gsgun/muse-glimmer-1.5-qad8-bf16ste3-rtx-pro-6000.git
-cd muse-glimmer-1.5-qad8-bf16ste3-rtx-pro-6000
-./start.sh    # needs the basalt fork binary; mirrors the prod systemd unit
-```
-
-## KV pool sizing
-
-The pack is **KV-agnostic** — the KV pool is a runtime serve flag (`--kv-pool`),
-not a pack property. No new pack, re-encode, or upload is needed to change it;
-set `KV_POOL` at server start and restart:
-
-| `KV_POOL` | FP8 KV footprint |
-|---|---|
-| 2,621,440 | 18.21 GiB (production default, RTX PRO 6000 96 GiB) |
-| 1,048,576 | 7.29 GiB (fits a 24 GiB GPU) |
-| 524,288 | 3.65 GiB (small-GPU / low-parallelism) |
-| 131,072 | 0.91 GiB (single-stream / smoke tests) |
-
-`./scripts/size-kv-pool.sh [gpu]` computes the largest pool that fits the GPU's
-free VRAM after a 17 GiB weights floor (16.3 GiB actual placement + margin) and
-1.5 GiB serve reserve. Reducing `--max-context` / `--max-running` (via
-`CONTEXT` / `PARALLEL`) is the other half of small-GPU tuning.
-
-Full machine contract, fork build, and bench protocol:
-[`AGENT-BUILD-NOTES.md`](https://github.com/gsgun/muse-glimmer-1.5-qad8-bf16ste3-rtx-pro-6000/blob/main/AGENT-BUILD-NOTES.md).
-
-by GSGun — QAD8-BF16STE3 re-encode of Blackfrost-Research/Muse-Glimmer-1.5-30B-DERISKED (Apache-2.0) · Basalt fork
+by GSGun — QAD8 re-encode of Blackfrost-Research/Muse-Glimmer-1.5-30B-DERISKED (Apache-2.0) · Basalt fork

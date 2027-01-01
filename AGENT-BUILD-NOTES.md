@@ -1,4 +1,4 @@
-# AGENT-BUILD-NOTES — Muse-Glimmer QAD8-BF16STE3, Basalt fork, RTX PRO 6000
+# AGENT-BUILD-NOTES — Muse-Glimmer QAD8-BF16STE4-v2 (input_scale), Basalt v0.12.0 fork, RTX PRO 6000
 
 Zero-to-running doc for an agent. The README is the human doc; this is the
 machine contract and every gate hit on the way.
@@ -12,17 +12,16 @@ machine contract and every gate hit on the way.
   driver 621.14. Compile `-DBASALT_CUDA_CC=120`.
 - Engine: **fork** `~/basalt-src-qad8-v012` (Basalt **v0.12.0** tree + qad8
   deltas), resident unit runs directly from `~/basalt-src-qad8-v012` so
-  binary and `serve/` Python match (`ec4de553`, md5
-  `0131d032c80bbccfd317138518993418`). Fork line: `09a63c28` (v0.12.0) ->
-  `0144f2a0` (converter) -> `bc240435` (load path) -> `bda8084e` (kernels) ->
-  `03fb4703` (`load_vocab` qad8-hot) -> `5ee3c834` (`w_tiles`/`mx8`/profile/taper)
-  -> `ec4de553` (prompt `add_norm` fix). Rollbacks kept: `~/basalt-src-qad8/bin/basalt-p1`
-  (v0.11 P1 `ae680fc`, md5 `0d1aeb19…`), `basalt-p0` (`e8ad414`, md5 `c65b0bfa…`).
+  binary and `serve/` Python match. Production build: HEAD `48948540` +
+  input_scale pack/model patches, bin md5
+  `bdf4df3ad8b3dc769bdc09972f571a75`. Rollback binary: `bin/basalt-ec4de553/p1` only.
 - Runtime venv: `~/basalt-v0.11.0/basalt-v0.11.0-linux-x64/.venv` — passed as
   `--python .../bin/python3` and it MUST be the last argument.
-- Pack: `~/models/basalt/Muse-Glimmer-1.5-30D-DERISKED-QAD8-BF16STE3.basalt`
-  48,032,423,764 bytes (HF mirror:
-  `gsgun/Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE3-Basalt`).
+- Pack: `~/models/basalt/Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE4.basalt`
+  (STE4-v2, static input_scale, production; HF mirror:
+  `gsgun/Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE3-Basalt`). Rollback packs
+  `...BF16STE4.basalt` (STE4) and `...BF16STE3.basalt` (STE3) retained, do not
+  touch.
 
 ## Build the fork (orion WSL)
 
@@ -51,14 +50,14 @@ Kernel parity gate (every kernel change, before it ships):
 
 ```ini
 [Unit]
-Description=Basalt qad8 Muse-Glimmer-1.5-30B DERISKED QAD8 BF16-STE3 (:8888)
+Description=Basalt qad8 Muse-Glimmer-1.5-30B DERISKED QAD8 BF16-STE4-v2 (:8888)
 After=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=%h/basalt-src-qad8
+WorkingDirectory=%h/basalt-src-qad8-v012
 Environment="PATH=/usr/local/cuda/bin:/usr/bin:/bin:/home/gsgun/basalt-v0.11.0/basalt-v0.11.0-linux-x64/.venv/bin"
-ExecStart=%h/basalt-src-qad8/bin/basalt serve %h/models/basalt/Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE3.basalt --gpu 0 --kv int8 --max-context 393216 --max-running 12 --kv-pool 2621440 --vram-reserve-mib 1536 --spec 16 --vision dynamic --host 0.0.0.0 --port 8888 --python %h/basalt-v0.11.0/basalt-v0.11.0-linux-x64/.venv/bin/python3
+ExecStart=%h/basalt-src-qad8-v012/bin/basalt serve %h/models/basalt/Muse-Glimmer-1.5-30B-DERISKED-QAD8-BF16STE4.basalt --gpu 0 --kv int8 --max-context 393216 --max-running 12 --kv-pool 2621440 --vram-reserve-mib 1536 --spec 16 --vision dynamic --host 0.0.0.0 --port 8888 --python %h/basalt-v0.11.0/basalt-v0.11.0-linux-x64/.venv/bin/python3
 Restart=always
 RestartSec=10
 
